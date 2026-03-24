@@ -36,6 +36,63 @@ export default function AdminPanel({ store, update }) {
   );
 }
 
+// ── TEAM EDITOR (shared) ──────────────────────────────────────────────────────
+
+function TeamCard({ t, update, allowDelete = true }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ name: t.name, p1: t.p1, p2: t.p2, group: t.group });
+
+  const startEdit = () => { setDraft({ name: t.name, p1: t.p1, p2: t.p2, group: t.group }); setEditing(true); };
+
+  const save = () => {
+    const name = draft.name.trim() || `${draft.p1.trim()} / ${draft.p2.trim()}`;
+    update(s => ({ ...s, teams: s.teams.map(x => x.id === t.id ? { ...x, ...draft, name } : x) }));
+    setEditing(false);
+  };
+
+  const remove = () => update(s => ({ ...s, teams: s.teams.filter(x => x.id !== t.id) }));
+
+  if (editing) {
+    return (
+      <Card style={{ marginBottom: 6 }}>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div><Label>Player 1</Label><input value={draft.p1} onChange={e=>setDraft(d=>({...d,p1:e.target.value}))} /></div>
+            <div><Label>Player 2</Label><input value={draft.p2} onChange={e=>setDraft(d=>({...d,p2:e.target.value}))} /></div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8 }}>
+            <div><Label>Team name</Label><input value={draft.name} onChange={e=>setDraft(d=>({...d,name:e.target.value}))} placeholder="Auto from players" /></div>
+            <div><Label>Group</Label>
+              <select value={draft.group} onChange={e=>setDraft(d=>({...d,group:e.target.value}))} style={{ width: 70 }}>
+                {GROUPS.map(g => <option key={g}>{g}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Btn variant="primary" onClick={save} full>Save</Btn>
+            <Btn variant="ghost" onClick={()=>setEditing(false)} full>Cancel</Btn>
+          </div>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+      <div>
+        <div style={{ fontSize: 14, fontWeight: 500, color: t.withdrawn ? '#7a90a8' : '#f0f4f8' }}>
+          {t.name}{t.withdrawn && <span style={{ fontSize: 11, color: '#ff5c5c', marginLeft: 8 }}>withdrawn</span>}
+        </div>
+        <div style={{ fontSize: 12, color: '#7a90a8' }}>{t.p1} &amp; {t.p2}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <Btn variant="ghost" small onClick={startEdit}>Edit</Btn>
+        {allowDelete && <Btn variant="danger" small onClick={remove}>✕</Btn>}
+      </div>
+    </Card>
+  );
+}
+
 // ── TEAMS TAB ────────────────────────────────────────────────────────────────
 
 function TeamsTab({ store, update }) {
@@ -51,7 +108,6 @@ function TeamsTab({ store, update }) {
   };
 
   const addBulk = () => {
-    // Format: one team per line: "Player1, Player2" or "TeamName: Player1, Player2"
     const lines = bulk.split('\n').map(l => l.trim()).filter(Boolean);
     const newTeams = [];
     lines.forEach((line, i) => {
@@ -72,8 +128,11 @@ function TeamsTab({ store, update }) {
     setBulk('');
   };
 
-  const removeTeam = id => update(s => ({ ...s, teams: s.teams.filter(t => t.id !== id) }));
-  const setTeamGroup = (id, g) => update(s => ({ ...s, teams: s.teams.map(t => t.id === id ? { ...t, group: g } : t) }));
+  const resetPlayers = () => {
+    if (window.confirm('Delete ALL players and matches? Cannot be undone.')) {
+      update(s => ({ ...s, teams: [], matches: [], pools: null, config: { ...s.config, phase: 'setup' } }));
+    }
+  };
 
   const byGroup = { A: [], B: [], C: [] };
   store.teams.forEach(t => byGroup[t.group]?.push(t));
@@ -105,25 +164,15 @@ function TeamsTab({ store, update }) {
         <Btn variant="primary" onClick={addOne} full disabled={!p1.trim()||!p2.trim()}>Add Team</Btn>
       </Section>
 
-      <Section title={`Teams (${store.teams.length}/12)`}>
+      <Section
+        title={`Teams (${store.teams.length}/12)`}
+        action={store.teams.length > 0 && <Btn variant="danger" small onClick={resetPlayers}>Delete All</Btn>}
+      >
         {GROUPS.map(g => (
           <div key={g} style={{ marginBottom: 16 }}>
             <div style={{ fontSize: 12, color: '#7a90a8', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 8 }}>Group {g} ({byGroup[g].length})</div>
             {!byGroup[g].length && <div style={{ fontSize: 13, color: '#1e3256', padding: '8px 0' }}>Empty</div>}
-            {byGroup[g].map(t => (
-              <Card key={t.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 500 }}>{t.name}</div>
-                  <div style={{ fontSize: 12, color: '#7a90a8' }}>{t.p1} &amp; {t.p2}</div>
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <select value={t.group} onChange={e=>setTeamGroup(t.id,e.target.value)} style={{ width: 70, padding: '5px 8px', fontSize: 13 }}>
-                    {GROUPS.map(g2=><option key={g2}>{g2}</option>)}
-                  </select>
-                  <Btn variant="danger" small onClick={()=>removeTeam(t.id)}>✕</Btn>
-                </div>
-              </Card>
-            ))}
+            {byGroup[g].map(t => <TeamCard key={t.id} t={t} update={update} allowDelete={true} />)}
           </div>
         ))}
       </Section>
@@ -149,6 +198,18 @@ function ScheduleTab({ store, update }) {
     update(s => ({ ...s, config: { ...s.config, phase: 'transition' } }));
   };
 
+  const resetFixtures = () => {
+    if (window.confirm('Delete Round 1 fixtures and go back to Setup? Team data is kept.')) {
+      update(s => ({ ...s, matches: [], pools: null, config: { ...s.config, phase: 'setup' } }));
+    }
+  };
+
+  const resetPlayers = () => {
+    if (window.confirm('Delete ALL players and fixtures? Cannot be undone.')) {
+      update(s => ({ ...s, teams: [], matches: [], pools: null, config: { ...s.config, phase: 'setup' } }));
+    }
+  };
+
   const teamName = id => teams.find(t => t.id === id)?.name || '?';
 
   return (
@@ -172,6 +233,12 @@ function ScheduleTab({ store, update }) {
             </div>
             <Btn variant="success" small onClick={finishR1}>Finish R1 →</Btn>
           </div>
+
+          <StageResetBar
+            label="Round 1"
+            onResetFixtures={resetFixtures}
+            onResetPlayers={resetPlayers}
+          />
         </div>
       )}
 
@@ -194,6 +261,14 @@ function ScheduleTab({ store, update }) {
           ))}
         </Section>
       )}
+
+      {/* Edit teams inline during Round 1 */}
+      {phase === 'round1' && (
+        <Section title="Edit Teams">
+          <div style={{ fontSize: 12, color: '#7a90a8', marginBottom: 12 }}>Update player names or group assignment without regenerating the schedule.</div>
+          {store.teams.map(t => <TeamCard key={t.id} t={t} update={update} allowDelete={false} />)}
+        </Section>
+      )}
     </div>
   );
 }
@@ -212,6 +287,29 @@ function PoolsTab({ store, update }) {
       const r2 = generateRound2(p, s.config.courts);
       return { ...s, pools: p, matches: [...s.matches, ...r2], config: { ...s.config, phase: 'round2' } };
     });
+  };
+
+  const resetR2Fixtures = () => {
+    if (window.confirm('Delete Round 2 fixtures and pools? Goes back to Transition. Round 1 scores are kept.')) {
+      update(s => ({
+        ...s,
+        matches: s.matches.filter(m => m.round !== 2),
+        pools: null,
+        config: { ...s.config, phase: 'transition' },
+      }));
+    }
+  };
+
+  const resetToR1 = () => {
+    if (window.confirm('Delete Round 2 AND Round 1 fixtures? Goes back to Setup. Team data is kept.')) {
+      update(s => ({ ...s, matches: [], pools: null, config: { ...s.config, phase: 'setup' } }));
+    }
+  };
+
+  const resetPlayers = () => {
+    if (window.confirm('Delete ALL players and ALL fixtures? Cannot be undone.')) {
+      update(s => ({ ...s, teams: [], matches: [], pools: null, config: { ...s.config, phase: 'setup' } }));
+    }
   };
 
   const teamName = id => teams.find(t => t.id === id)?.name || '?';
@@ -247,18 +345,47 @@ function PoolsTab({ store, update }) {
 
   return (
     <div>
+      <StageResetBar
+        label="Round 2"
+        onResetFixtures={resetR2Fixtures}
+        onResetPlayers={resetPlayers}
+        extraAction={{ label: 'Reset to R1', onClick: resetToR1 }}
+      />
+
       {['platinum','diamond','gold'].map(pool => {
         const poolTeamIds = pools?.[pool] || [];
         return (
           <Section key={pool} title={pool.charAt(0).toUpperCase()+pool.slice(1)+' Pool'}>
-            {poolTeamIds.map(id => (
-              <div key={id} style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.05)', fontSize: 14 }}>
-                {teamName(id)}
-              </div>
-            ))}
+            {poolTeamIds.map(id => {
+              const t = teams.find(x => x.id === id);
+              return t
+                ? <TeamCard key={id} t={t} update={update} allowDelete={false} />
+                : <div key={id} style={{ padding: '8px 0', fontSize: 14, color: '#7a90a8' }}>{teamName(id)}</div>;
+            })}
           </Section>
         );
       })}
+    </div>
+  );
+}
+
+// ── STAGE RESET BAR ───────────────────────────────────────────────────────────
+
+function StageResetBar({ label, onResetFixtures, onResetPlayers, extraAction }) {
+  return (
+    <div style={{ background: 'rgba(255,92,92,0.05)', border: '1px solid rgba(255,92,92,0.15)', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
+      <div style={{ fontSize: 11, color: '#ff5c5c', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', marginBottom: 10 }}>
+        Reset {label}
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Btn variant="danger" small onClick={onResetFixtures}>Reset Fixtures</Btn>
+        {extraAction && <Btn variant="danger" small onClick={extraAction.onClick}>{extraAction.label}</Btn>}
+        <Btn variant="danger" small onClick={onResetPlayers}>Delete Players</Btn>
+      </div>
+      <div style={{ fontSize: 11, color: '#7a90a8', marginTop: 8 }}>
+        <b style={{ color: '#ff5c5c' }}>Reset Fixtures</b> — clears matches, keeps players &nbsp;·&nbsp;
+        <b style={{ color: '#ff5c5c' }}>Delete Players</b> — wipes everything
+      </div>
     </div>
   );
 }
@@ -338,6 +465,11 @@ function CorrectionsTab({ store, update }) {
 
   return (
     <div>
+      <Section title="Edit Teams">
+        <div style={{ fontSize: 12, color: '#7a90a8', marginBottom: 12 }}>Edit player names for injury substitutions or corrections.</div>
+        {teams.map(t => <TeamCard key={t.id} t={t} update={update} allowDelete={false} />)}
+      </Section>
+
       <Section title="Withdraw Team (injury / no-show)">
         <div style={{ fontSize: 12, color: '#7a90a8', marginBottom: 10 }}>
           Pending matches become byes. Completed matches are unaffected.
