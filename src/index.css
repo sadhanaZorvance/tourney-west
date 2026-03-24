@@ -1,0 +1,63 @@
+/* ── Reset ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Barlow', sans-serif;
+  background: #0d1b2e;
+  color: #f0f4f8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Form elements ─────────────────────────────────────────────────────────── */
+input, select, textarea {
+  width: 100%;
+  background: #152540;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #f0f4f8;
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 0.15s;
+  display: block;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: rgba(240, 180, 41, 0.5);
+}
+
+input::placeholder, textarea::placeholder {
+  color: #3a5070;
+}
+
+select option {
+  background: #152540;
+}
+
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+/* ── Pill badges ───────────────────────────────────────────────────────────── */
+.pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pill-pending  { background: rgba(122, 144, 168, 0.15); color: #7a90a8; }
+.pill-live     { background: rgba(62, 207, 142, 0.15);  color: #3ecf8e; }
+.pill-done     { background: rgba(240, 180, 41, 0.15);  color: #f0b429; }
+.pill-bye      { background: rgba(99, 179, 237, 0.12);  color: #63b3ed; }
+
+.pill-platinum { background: rgba(229, 231, 235, 0.12); color: #e5e7eb; }
+.pill-diamond  { background: rgba(99, 179, 237, 0.15);  color: #63b3ed; }
+.pill-gold     { background: rgba(240, 180, 41, 0.15);  color: #f0b429; }
