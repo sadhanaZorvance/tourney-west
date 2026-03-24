@@ -32,12 +32,13 @@ export function Section({ title, children, action }) {
   );
 }
 
-export function Card({ children, style, gold }) {
+export function Card({ children, style, gold, onClick }) {
   return (
-    <div style={{
+    <div onClick={onClick} style={{
       background: '#152540',
       border: `1px solid ${gold ? 'rgba(240,180,41,0.3)' : 'rgba(255,255,255,0.07)'}`,
-      borderRadius: 14, padding: '14px 16px', marginBottom: 10, ...style
+      borderRadius: 14, padding: '14px 16px', marginBottom: 10,
+      cursor: onClick ? 'pointer' : undefined, ...style
     }}>{children}</div>
   );
 }
